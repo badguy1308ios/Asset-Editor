@@ -35,10 +35,21 @@ jobs:
           godot --headless --editor --path . --import 2>&1 | tee import.log
           godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' import.log smoke.log; then exit 1; fi
-      - name: Export APK
+      - name: Diagnose Android SDK and export APK
         run: |
+          set -o pipefail
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "Installed SDK packages:"
+          sdkmanager --list_installed || true
+          echo "Godot editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
+          echo "Required SDK paths:"
+          for p in platform-tools/adb build-tools/35.0.0 platforms/android-35; do
+            test -e "$ANDROID_HOME/$p" && echo "OK: $p" || echo "MISSING: $p"
+          done
           mkdir -p build
-          godot --headless --path . --export-debug Android build/Asset-Editor.apk
+          godot --headless --verbose --path . --export-debug Android build/Asset-Editor.apk 2>&1 | tee export.log
           test -s build/Asset-Editor.apk
       - uses: actions/upload-artifact@v4
         with:
