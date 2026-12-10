@@ -145,3 +145,13 @@ Việc này giúp bước setup SDK đi qua, thay vì lỗi package `tools` khô
 Khi mở lại dự án, có thể yêu cầu:
 
 > Mây đọc `PROJECT_STATUS.md` trong repo Asset-Editor, kiểm tra lại trạng thái GitHub hiện tại và tiếp tục từ mục “Việc cần làm tiếp theo”. Không sửa ngoài phạm vi đã xác định.
+
+## 10. Android quyền đọc ảnh — 2026-12-10
+
+- Commit khai báo quyền: `b1c8e3c06d09f45b9b5d19fec2c93813ac6c4faf`.
+- Commit yêu cầu quyền lúc nhập PNG: `eae6c9719f4b305fb951806420128262cc09707f`.
+- `export_presets.cfg` bật `permissions/read_external_storage=true` cho Android cũ và `permissions/read_media_images=true` cho Android 13+.
+- `main.gd`: khi bấm “Nhập ảnh PNG” trên Android, gọi `OS.request_permissions()`; nếu chưa được cấp, hiển thị hướng dẫn cấp quyền và yêu cầu nhấn nút nhập lần nữa. Trên desktop giữ luồng cũ.
+- Phạm vi: chỉ bổ sung quyền đọc ảnh; chưa bật `MANAGE_EXTERNAL_STORAGE`, chưa thay FileDialog bằng Android Storage Access Framework (SAF).
+- Lưu ý quan trọng: quyền đọc ảnh không đảm bảo FileDialog của Godot có thể liệt kê mọi thư mục trên Android do scoped storage. Cần kiểm tra APK trên thiết bị thật; nếu vẫn không thấy PNG, bước tiếp theo là tích hợp trình chọn tài liệu Android (SAF), không xin quyền bộ nhớ rộng hơn.
+- Chưa xác nhận CI hoặc APK sau hai commit này; phải kiểm tra GitHub Actions và artifact trước khi báo hoàn tất.
