@@ -1,7 +1,7 @@
 # Asset Editor — Project Status & Handover
 
 > Tài liệu bàn giao để tiếp tục dự án khi mất ngữ cảnh. Đọc file này trước khi sửa code.
-> Cập nhật gần nhất: 2026-12-10 (UTC).
+> Cập nhật gần nhất: 2026-12-10 12:32 UTC.
 
 ## 1. Repository
 
@@ -87,7 +87,7 @@ Việc này giúp bước setup SDK đi qua, thay vì lỗi package `tools` khô
 - Commit: `54bd675...` (xóa asset sa mạc).
 - Thất bại ở bước kiểm tra source do lỗi không suy luận kiểu biến `p` và `dist` trong `main.gd`.
 
-### Run 6 — mới nhất tại thời điểm cập nhật
+### Run 6
 - Run ID: `48545121733`.
 - Commit: `df91072db18bb0e80777713363f7a33f57fc5c66`.
 - Link: https://github.com/badguy1308ios/Asset-Editor/actions/runs/48545121733
@@ -103,9 +103,25 @@ Việc này giúp bước setup SDK đi qua, thay vì lỗi package `tools` khô
 
 **Kết luận:** Hiện chưa có APK thành công để gửi/cài trên điện thoại. Không được nói APK đã build xong. Headless smoke test qua không đồng nghĩa app đã được kiểm thử trên thiết bị Android thật.
 
+### Run 7 — mới nhất
+- Run ID: `48546523552`.
+- Commit: `8b9204ecac50e113452562f61c75882f6c1da5ef` (thêm file bàn giao `PROJECT_STATUS.md`).
+- Link: https://github.com/badguy1308ios/Asset-Editor/actions/runs/48546523552
+- Kết quả: **failure**; cùng lỗi cấu hình Android export như Run 6.
+- Import và headless smoke test vẫn qua.
+- Không có APK; chỉ có artifact `build-logs` (ID `16405004591`).
+- Log job ID: `149152022521`.
+
+### Cấu hình export đã kiểm tra
+- `export_presets.cfg` có preset Android với `runnable=true`, package `com.lktk.asseteditor`, hai kiến trúc `armeabi-v7a` và `arm64-v8a`.
+- Log export chỉ in lỗi tổng quát `Cannot export project with preset "Android" due to configuration errors`; chưa liệt kê nguyên nhân chi tiết.
+- Cần bật/chạy bước chẩn đoán cấu hình export trong CI hoặc kiểm tra các yêu cầu export Android của Godot 4.4.1 để xác định chính xác trường nào còn thiếu. Không đoán và sửa nhiều trường cùng lúc.
+
+**Trạng thái hiện tại:** HEAD của `main` là `8b9204ecac50e113452562f61c75882f6c1da5ef`. Chưa có APK thành công.
+
 ## 7. Việc cần làm tiếp theo (ưu tiên)
 
-1. Đọc `export_presets.cfg` và log đầy đủ của Run 6; xác định chính xác các cấu hình Android export còn thiếu.
+1. Chẩn đoán chính xác cấu hình Android export trong Godot 4.4.1; hiện đã đọc `export_presets.cfg` và log Run 6/7 nhưng log chỉ báo lỗi tổng quát.
 2. Sửa đúng phần cấu hình export Android, không sửa lan sang tính năng trong `main.gd` nếu không có bằng chứng cần thiết.
 3. Push commit nhỏ, chờ GitHub Actions chạy xong.
 4. Kiểm tra run có kết luận success và artifact `Asset-Editor-APK` tồn tại trước khi báo Hải có APK.
