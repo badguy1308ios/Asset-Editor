@@ -329,11 +329,11 @@ func _unhandled_input(e):
 		if mode != "polygon": paint(e.position); dragging = mode=="tile" or mode=="erase"; return
 		var t := texture_for(key())
 		if not Rect2(origin,t.get_size()*zoom).grow(10).has_point(e.position): return
-		var p := ((e.position-origin)/zoom).round().clamp(Vector2.ZERO,t.get_size()-Vector2.ONE)
+		var p: Vector2 = ((e.position-origin)/zoom).round().clamp(Vector2.ZERO,t.get_size()-Vector2.ONE)
 		selected = -1
 		var best := 18.0
 		for i in pts.size():
-			var dist := e.position.distance_to(origin+pts[i]*zoom)
+			var dist: float = e.position.distance_to(origin+pts[i]*zoom)
 			if dist<best: best=dist; selected=i
 		history.append(pts.duplicate())
 		if edit=="delete" and selected>=0: pts.remove_at(selected)
@@ -341,7 +341,7 @@ func _unhandled_input(e):
 			var edge := pts.size()-1
 			best = INF
 			for i in pts.size():
-				var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p,pts[i],pts[(i+1)%pts.size()]))
+				var dist: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p,pts[i],pts[(i+1)%pts.size()]))
 				if dist<best: best=dist; edge=i
 			pts.insert(edge+1,p)
 		elif selected>=0: dragging=true
