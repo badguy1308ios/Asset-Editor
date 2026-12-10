@@ -199,6 +199,9 @@ func change_mode(m: String):
 	if store(): mode = m; refresh()
 func import_sheet():
 	if actor != null: stop_test()
+	if OS.get_name() == "Android" and not OS.request_permissions():
+		info.text = "Android đang yêu cầu quyền đọc ảnh. Hãy cấp quyền rồi nhấn Nhập ảnh PNG lần nữa."
+		return
 	if not store(): return
 	var d := FileDialog.new()
 	d.access = FileDialog.ACCESS_FILESYSTEM
