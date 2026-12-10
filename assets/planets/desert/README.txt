@@ -1,0 +1,1 @@
+Extracted from the illustrated desert atlas. Tiles 32x32; objects scaled to 65% of source crop. Collision rectangles are provisional, local pixel coordinates. Transitions are illustrative, not verified autotiles. Some objects may retain background pixels or crop neighboring details. Original atlas included for review.
