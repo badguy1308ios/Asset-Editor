@@ -1,0 +1,50 @@
+name: Unpack uploaded Asset Editor ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract ZIP uploaded to repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          archives=( *.zip )
+          if [ "${#archives[@]}" -eq 0 ]; then
+            echo "No ZIP archive found in repository root."
+            exit 1
+          fi
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "Please upload only one ZIP at a time to the repository root."
+            exit 1
+          fi
+          archive="${archives[0]}"
+          echo "Extracting: $archive"
+          # Reject absolute paths and parent-directory traversal.
+          if unzip -Z1 "$archive" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe ZIP entry path detected."
+            exit 1
+          fi
+          unzip -o "$archive" -d .
+          rm -f "$archive"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted file changes to commit."
+          else
+            git commit -m "Extract uploaded Asset Editor source ZIP"
+            git push
+          fi
