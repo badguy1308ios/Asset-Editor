@@ -1,0 +1,131 @@
+# Asset Editor — Project Status & Handover
+
+> Tài liệu bàn giao để tiếp tục dự án khi mất ngữ cảnh. Đọc file này trước khi sửa code.
+> Cập nhật gần nhất: 2026-12-10 (UTC).
+
+## 1. Repository
+
+- Repo: https://github.com/badguy1308ios/Asset-Editor
+- Branch chính: `main`
+- Engine: Godot 4.4.1 (workflow CI hiện dùng bản này).
+- Ngôn ngữ: GDScript.
+- Entry scene/script hiện thấy trong repo: `main.tscn`, `main.gd`, `project.godot`.
+- Người dùng thao tác chủ yếu bằng điện thoại Android; cần ưu tiên UI cảm ứng và quy trình upload đơn giản.
+- README hướng dẫn upload từ Android: upload đúng cấu trúc file/thư mục đã giải nén; không chỉ upload ZIP nguyên trạng. Workflow `unpack-upload.yml` cũng có trong repo, cần đọc trước khi hướng dẫn lại quy trình upload.
+
+## 2. Mục tiêu sản phẩm đã thống nhất
+
+Asset Editor là công cụ độc lập để người dùng tự nhập và quản lý tài nguyên game, không phải game demo.
+
+- Khởi động bằng thư viện trống.
+- Không đóng gói sẵn bộ sprite nhân vật, bộ asset sa mạc hay bộ asset demo mặc định.
+- Người dùng tự nhập PNG và tạo/quản lý asset của mình.
+- Mục tiêu nền tảng: Android; thao tác cảm ứng là ưu tiên.
+- Giữ phạm vi thay đổi hẹp, không refactor hoặc sửa phần không liên quan.
+
+## 3. Tính năng theo tài liệu v0.3 (đây là mô tả phạm vi, không phải xác nhận đã kiểm thử)
+
+README_v0.3 mô tả:
+- Thư viện trống khi khởi động.
+- Nhập PNG.
+- Chọn màu nền để xóa nền; mặc định lấy pixel góc trên trái; chỉnh dung sai; có thể khôi phục ảnh gốc.
+- Tách sprite tự động theo các vùng alpha liên thông 8 hướng. Các phần rời có thể thành sprite riêng; các hình chạm nhau không tự tách được.
+- Có cắt theo lưới hoặc lưu nguyên ảnh trong trường hợp không thể tách tự động.
+- Giới hạn được mô tả: ảnh 4 triệu pixel, tối đa 2048 vùng.
+- Sprite lưu trong `user://sprites`.
+- Lưu dự án và xuất ZIP.
+- Chạy thử animation bằng frame tự nhập hoặc sprite đang chọn.
+
+README.txt/v0.2 còn mô tả các hướng chức năng: quản lý nhiều polygon va chạm, nền lưới 32px, đặt/xóa vật thể, dịch vùng nhìn, hoạt ảnh tùy chọn, thử physics, lưu dự án, xuất ZIP. Một số mục trong README cũ có thể đã thay đổi; phải kiểm tra code hiện tại trước khi coi là trạng thái thực tế.
+
+## 4. Cấu trúc repo đã xác minh gần nhất
+
+- `.github/workflows/android.yml`: CI import/smoke test và export APK Android.
+- `.github/workflows/unpack-upload.yml`: workflow liên quan upload/giải nén; cần xem nội dung trước khi dùng.
+- `main.gd`: script chính (khoảng 18 KB ở commit được kiểm tra).
+- `main.tscn`: scene chính.
+- `project.godot`: cấu hình project.
+- `export_presets.cfg`: cấu hình export Android.
+- `README.md`, `README.txt`, `README_v0.3.txt`: tài liệu mô tả và hướng dẫn.
+- `assets/.gitkeep`, `assets/planets/.gitkeep`: thư mục placeholder rỗng.
+
+## 5. Những thay đổi đã thực hiện
+
+### Xóa asset sa mạc
+- Commit: `54bd67552c3901f62bf86677b7f934dc2abf6eb6`.
+- Đã xóa `assets/planets/desert/` khỏi repo theo yêu cầu chỉ giữ công cụ, không kèm asset demo.
+- Các thư mục cha `assets/` và `assets/planets/` vẫn được giữ bằng file placeholder.
+- Không sửa `main.gd` hoặc `main.tscn` trong commit xóa asset.
+
+### Sửa lỗi suy luận kiểu GDScript
+- Commit: `df91072db18bb0e80777713363f7a33f57fc5c66`.
+- Đổi khai báo biến tại ba vị trí trong phần polygon editor:
+  - `var p := ...` thành khai báo kiểu tường minh `Vector2`.
+  - Hai biến `dist` đổi sang khai báo kiểu tường minh `float`.
+- Mục đích: xử lý lỗi parser không suy luận được kiểu biến trong Godot 4.4.1.
+- Không chủ ý thay đổi hành vi tính năng.
+
+## 6. Android build / CI — trạng thái mới nhất
+
+Workflow: `.github/workflows/android.yml`.
+
+Môi trường CI:
+- Godot 4.4.1.
+- Java 17.
+- Android SDK platform 35, build-tools 35.0.0, platform-tools.
+- Các bước: checkout → setup Java/Android SDK → cài Godot và export templates → import + headless smoke test → export APK → upload artifact.
+
+Đã sửa cấu hình Android SDK trong workflow thành:
+```yaml
+with:
+  packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+```
+Việc này giúp bước setup SDK đi qua, thay vì lỗi package `tools` không tồn tại.
+
+### Run 5
+- Run ID: `48544730932`.
+- Commit: `54bd675...` (xóa asset sa mạc).
+- Thất bại ở bước kiểm tra source do lỗi không suy luận kiểu biến `p` và `dist` trong `main.gd`.
+
+### Run 6 — mới nhất tại thời điểm cập nhật
+- Run ID: `48545121733`.
+- Commit: `df91072db18bb0e80777713363f7a33f57fc5c66`.
+- Link: https://github.com/badguy1308ios/Asset-Editor/actions/runs/48545121733
+- Kết quả: **failure**.
+- SDK/Godot cài đặt thành công.
+- Bước import và headless smoke test đã chạy qua; log không còn báo lỗi parse/script ở bước này.
+- Bước export APK thất bại với thông báo:
+  `Cannot export project with preset "Android" due to configuration errors`.
+- Artifact APK không được tạo. Chỉ có artifact `build-logs` được upload.
+- Log job ID: `149147106240`.
+- Artifact log ID: `16404348406`.
+- Link log: https://github.com/badguy1308ios/Asset-Editor/actions/runs/48545121733/artifacts/16404348406
+
+**Kết luận:** Hiện chưa có APK thành công để gửi/cài trên điện thoại. Không được nói APK đã build xong. Headless smoke test qua không đồng nghĩa app đã được kiểm thử trên thiết bị Android thật.
+
+## 7. Việc cần làm tiếp theo (ưu tiên)
+
+1. Đọc `export_presets.cfg` và log đầy đủ của Run 6; xác định chính xác các cấu hình Android export còn thiếu.
+2. Sửa đúng phần cấu hình export Android, không sửa lan sang tính năng trong `main.gd` nếu không có bằng chứng cần thiết.
+3. Push commit nhỏ, chờ GitHub Actions chạy xong.
+4. Kiểm tra run có kết luận success và artifact `Asset-Editor-APK` tồn tại trước khi báo Hải có APK.
+5. Khi có APK, hướng dẫn Hải tải/cài trên Android và kiểm tra mở app, nhập PNG, thao tác cảm ứng, lưu/xuất dữ liệu.
+6. Sau mỗi lần sửa/build, cập nhật phần trạng thái, commit, run ID, kết quả và bước kế tiếp trong file này.
+
+## 8. Quy tắc làm việc bắt buộc
+
+- Trước khi sửa, đọc file liên quan và đối chiếu code hiện tại; không dựa riêng vào ghi chú cũ.
+- Chỉ sửa đúng module/dòng liên quan đến yêu cầu hoặc lỗi đã xác minh.
+- Không đụng phần đang hoạt động ổn định nếu không cần thiết.
+- Không tự ý thêm asset demo hoặc sprite mẫu vào repo.
+- Không xóa code chỉ vì nhìn có vẻ thừa; cần chứng minh không còn được dùng và không ảnh hưởng tính năng.
+- Sau sửa phải xem diff, chạy kiểm tra phù hợp và báo rõ phần nào đã/ chưa kiểm tra.
+- Phân biệt rõ: tài liệu mô tả tính năng, code đã có, CI đã qua, và kiểm thử trên thiết bị thật.
+- Không khẳng định APK tồn tại nếu chưa xác minh artifact.
+- Khi mất ngữ cảnh: đọc file này, kiểm tra branch/HEAD và GitHub Actions mới nhất trước khi tiếp tục. Nếu trạng thái trên GitHub mới hơn tài liệu, cập nhật tài liệu theo trạng thái thực tế.
+
+## 9. Câu lệnh tiếp tục công việc
+
+Khi mở lại dự án, có thể yêu cầu:
+
+> Mây đọc `PROJECT_STATUS.md` trong repo Asset-Editor, kiểm tra lại trạng thái GitHub hiện tại và tiếp tục từ mục “Việc cần làm tiếp theo”. Không sửa ngoài phạm vi đã xác định.
