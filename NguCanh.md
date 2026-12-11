@@ -330,3 +330,11 @@ Khi mở lại dự án, có thể yêu cầu:
 - Commit: `3a8e0612e5fe0dae784c6a13dd96fe9cc1b5e13f`.
 - Nút Magic Wand hiện đổi nhãn giữa **Liền kề** và **Toàn ảnh** ngay khi chuyển chế độ, để Hải nhìn thấy chế độ đang hoạt động.
 - Không thay đổi thuật toán chọn vùng.
+
+
+### Lưu ý CI tự động của repository
+
+- Workflow `.github/workflows/android.yml` đang cấu hình `on: push` cho nhánh `main`. Vì vậy các commit cập nhật source tự động kích hoạt GitHub Actions, dù Mây không chủ động bấm chạy build.
+- Run tự động phát sinh sau commit tài liệu cuối: **#54**, ID `48863182701`, trạng thái lần kiểm tra gần nhất: `in_progress`.
+- Mây không có công cụ hủy workflow run trong kết nối GitHub hiện tại. Không tải artifact, không yêu cầu chạy lại và không dùng kết quả run này để khẳng định đã kiểm thử ứng dụng.
+- Các lần sau, trước khi commit code trên `main`, cần tính đến trigger tự động này; chỉ build APK theo yêu cầu của Hải.
