@@ -17,6 +17,16 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android SAF picker plugin
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :plugin:assembleRelease
+          mkdir -p addons/AssetPicker/bin/release
+          test -s plugin/build/outputs/aar/AssetPicker-release.aar
+          cp plugin/build/outputs/aar/AssetPicker-release.aar addons/AssetPicker/bin/release/
       - name: Install Godot and configure persistent signing key
         env:
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
