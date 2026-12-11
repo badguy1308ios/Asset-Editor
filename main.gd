@@ -349,6 +349,7 @@ func clear_sheet_history():
 func clear_selection_history():
 	selection_mask.clear()
 	selection_active=false
+	selection_drag_active=false
 	selection_undo.clear()
 	selection_redo.clear()
 	selection_texture=null
@@ -384,6 +385,7 @@ func update_selection_texture():
 func set_sheet_tool(tool: String):
 	if sheet==null: return
 	sheet_tool=tool
+	if tool=="wand": selection_mode="add"
 	mode="sheet"
 	var names: Dictionary={"restore":"Bút phục hồi","erase":"Cục tẩy nền","eyedropper":"Lấy mẫu màu","wand":"Đũa thần","select_add":"Thêm vùng chọn","select_subtract":"Bớt vùng chọn"}
 	info.text="Đang dùng: %s"%names.get(tool,"Công cụ")
@@ -448,7 +450,6 @@ func apply_selection_brush(pixel: Vector2i):
 		for x in range(maxi(0,pixel.x-left),mini(w,pixel.x+right+1)):
 			selection_mask[y*w+x]=1 if selection_mode=="add" else 0
 	selection_active=true
-	update_selection_texture()
 func invert_selection():
 	if sheet==null: return
 	push_selection_history()
