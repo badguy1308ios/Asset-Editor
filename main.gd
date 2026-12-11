@@ -27,7 +27,8 @@ var origin := Vector2(300,70)
 var zoom := 1.0
 var sheet: Image
 var original_sheet: Image
-var tolerance: SpinBox
+var tolerance: HSlider
+var tolerance_label: Label
 var background_color: ColorPickerButton
 var sheet_texture: Texture2D
 var cw: SpinBox
@@ -58,7 +59,17 @@ func _ready():
 	background_color = ColorPickerButton.new()
 	background_color.text = "Màu nền cần xóa"
 	panel.add_child(background_color)
-	tolerance = number("Dung sai màu (%)", 12, 0, 100)
+	tolerance_label = Label.new()
+	tolerance_label.text = "Mức xóa nền: 12%"
+	panel.add_child(tolerance_label)
+	tolerance = HSlider.new()
+	tolerance.min_value = 0
+	tolerance.max_value = 100
+	tolerance.step = 1
+	tolerance.value = 12
+	tolerance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_child(tolerance)
+	tolerance.value_changed.connect(_on_tolerance_changed)
 	button("Xóa nền theo màu", remove_background)
 	button("Khôi phục ảnh gốc", reset_sheet)
 	button("Tách sprite tự động", auto_slice)
@@ -244,6 +255,10 @@ func reset_sheet():
 	if original_sheet == null: return
 	sheet = original_sheet.duplicate()
 	preview_sheet()
+func _on_tolerance_changed(value: float):
+	tolerance_label.text = "Mức xóa nền: %d%%" % int(value)
+	if original_sheet != null:
+		remove_background()
 func remove_background():
 	if original_sheet == null: return
 	sheet = original_sheet.duplicate()
