@@ -1,7 +1,7 @@
 # Asset Editor — Project Status & Handover
 
 > Tài liệu bàn giao để tiếp tục dự án khi mất ngữ cảnh. Đọc file này trước khi sửa code.
-> Cập nhật gần nhất: 2026-12-11 01:30 UTC.
+> Cập nhật gần nhất: 2026-12-11 15:15 UTC.
 
 ## 1. Repository
 
@@ -161,14 +161,27 @@ Khi mở lại dự án, có thể yêu cầu:
 
 - Workflow được cập nhật tại commit `2b5154ac515385c574bb0fba7fdf7d9dcda6a7b6`, sau đó sửa đường dẫn upload artifact tại commit `be1e88e44459c1bb31080e73dcce3e5de571cd83`.
 - APK chuyển sang ký release bằng **một keystore cố định** lấy từ GitHub Actions Secrets. Workflow không còn dùng debug key tạo mới cho mỗi lần build để ký APK phát hành.
-- Cần Hải cấu hình 4 repository secrets trong GitHub → Settings → Secrets and variables → Actions:
-  - `ANDROID_RELEASE_KEYSTORE_BASE64`: nội dung keystore đã mã hóa Base64.
-  - `ANDROID_RELEASE_KEYSTORE_PASSWORD`: mật khẩu keystore.
-  - `ANDROID_RELEASE_KEY_ALIAS`: alias của khóa.
-  - `ANDROID_RELEASE_KEY_PASSWORD`: mật khẩu khóa.
+- GitHub Actions dùng 3 repository secrets: `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`.
+- Keystore được chuẩn hóa để mật khẩu khóa riêng trùng với mật khẩu keystore, vì Godot Android export chỉ nhận một trường `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`.
+- Workflow đặt `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` bằng `ANDROID_RELEASE_KEYSTORE_PASSWORD`; secret `ANDROID_RELEASE_KEY_PASSWORD` không còn được dùng.
 - Không đưa keystore hoặc mật khẩu vào repo. Nếu secrets chưa được cấu hình, workflow sẽ dừng sớm và báo thiếu secret; chưa thể tạo APK release có chữ ký ổn định.
 - APK được đặt tên theo 7 ký tự đầu của commit, ví dụ `Asset-Editor-a1b2c3d.apk`; artifact trên Actions mang tên đầy đủ theo commit SHA.
 - `version/code` được đặt theo `GITHUB_RUN_NUMBER` ở bước export để mỗi lần chạy workflow có mã phiên bản tăng dần; `version/name` hiện vẫn giữ nguyên `0.3`.
 - Package ID vẫn là `com.lktk.asseteditor`. Điều kiện cài đè: cùng package ID, cùng keystore/alias ký, và version code mới lớn hơn bản đang cài.
-- Chưa xác minh workflow mới chạy thành công, chưa có APK release, và chưa thử cài đè trên TECNO POVA 6.
-- Bước tiếp theo: tạo/cung cấp một keystore release duy nhất và thêm 4 secrets trên; sau đó chạy workflow, xác minh APK artifact và thử cập nhật đè trên máy Android.
+- Keystore đã được cập nhật mật khẩu khóa riêng trùng mật khẩu keystore; chứng thư SHA-256 vẫn giữ nguyên `FB:87:B2:4B:E3:95:56:CF:15:AB:98:FA:03:16:C1:A6:21:98:90:0F:33:69:72:B7:EC:C6:1D:D4:83:49:CE:25`.
+- File `asset-editor-release.jks` và `asset-editor-signing-secrets-updated.txt` được tạo lại trong phiên làm việc; cần cập nhật secret `ANDROID_RELEASE_KEYSTORE_BASE64` bằng giá trị mới trong file secrets. `ANDROID_RELEASE_KEYSTORE_PASSWORD` và `ANDROID_RELEASE_KEY_ALIAS` giữ nguyên. Secret cũ `ANDROID_RELEASE_KEY_PASSWORD` không còn được workflow dùng.
+- Run #17 (`48810316952`, commit `8fdeb72...`) thất bại vì Godot báo `Release Username and/or Password is invalid for the given Release Keystore`; `keytool -list` qua nhưng kiểm tra key password cho thấy hai mật khẩu khác nhau. Cũng phát hiện project chưa có icon.
+- Sau Run #17 đã push workflow dùng một mật khẩu thống nhất, thêm `icon.svg` và khai báo `config/icon` trong `project.godot`. Các commit: `2b6d975...`, `66757bd...`, `aae9931...`.
+- Chưa xác minh workflow sau các sửa đổi mới thành công, chưa có APK release, và chưa thử cài đè trên TECNO POVA 6.
+
+
+## 12. Sửa lỗi Run #17 — ký APK và icon — 2026-12-11
+
+- Run #17 ID `48810316952`, commit `8fdeb72fae9c3ae52a5783ad20c8b2f95f131bcf`, thất bại ở export release. Log xác nhận `Release Username and/or Password is invalid for the given Release Keystore`; trước đó SDK setup, keystore decode, import và smoke test đều qua.
+- Phân tích keystore tại môi trường làm việc: store password và private-key password trước đây khác nhau. Godot Android export chỉ nhận một biến mật khẩu release; do đó workflow không thể mở private key bằng một giá trị thống nhất.
+- Đã đổi password của private-key entry sang chính store password bằng `keytool -keypasswd`; không tạo keypair/chứng thư mới. Đã xác minh `keytool -certreq` thành công với cùng một password và SHA-256 certificate fingerprint vẫn là `FB:87:B2:4B:E3:95:56:CF:15:AB:98:FA:03:16:C1:A6:21:98:90:0F:33:69:72:B7:EC:C6:1D:D4:83:49:CE:25`.
+- Workflow commit `2b6d975ea660f9f141a95ad883387354fab6da36`: bỏ phụ thuộc secret `ANDROID_RELEASE_KEY_PASSWORD`, dùng `ANDROID_RELEASE_KEYSTORE_PASSWORD` cho `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`, đồng thời xác minh cả store password và private-key password trước export.
+- Lỗi phụ trong Run #17: `No project icon specified`. Đã thêm `icon.svg` (commit `66757bd...`) và khai báo `config/icon="res://icon.svg"` trong `project.godot` (commit `aae9931...`).
+- CẦN HẢI CẬP NHẬT GITHUB SECRET: thay giá trị `ANDROID_RELEASE_KEYSTORE_BASE64` bằng giá trị mới trong file `asset-editor-signing-secrets-updated.txt`. Giữ nguyên `ANDROID_RELEASE_KEYSTORE_PASSWORD` và `ANDROID_RELEASE_KEY_ALIAS`. Không cần cập nhật `ANDROID_RELEASE_KEY_PASSWORD`; workflow không dùng secret này nữa. Không đưa nội dung secret vào chat hoặc repo.
+- Các file mới trong runtime: `/mnt/data/asset-editor-release.jks`, `/mnt/data/asset-editor-signing-secrets-updated.txt`. Không xóa hoặc thay khóa gốc khác; keystore mới vẫn mang cùng certificate fingerprint.
+- Sau khi cập nhật secret, chạy workflow lại và xác minh artifact, APK signature fingerprint, versionCode và cài đè. Chưa có APK thành công và chưa test trên thiết bị thật.
