@@ -252,3 +252,30 @@ Khi mở lại dự án, có thể yêu cầu:
 3. Đọc toàn bộ `PROJECT_STATUS.md`, ưu tiên mục **CURRENT HANDOVER** mới nhất.
 4. Kiểm tra HEAD/commit mới nhất và đối chiếu các file được nhắc đến; kiểm tra GitHub Actions chỉ khi cần xác minh trạng thái build.
 5. Tóm tắt ngắn trạng thái cho Hải và tiếp tục đúng yêu cầu mới nhất. Không tự build APK.
+
+
+---
+
+# CURRENT HANDOVER — 2026-12-12 (bộ công cụ chỉnh sửa nền)
+
+## Đã code trên nhánh main
+
+- Commit: `5d2d94c8dc3c9a081c2c9cb0f66db56a07175a36`.
+- File ứng dụng thay đổi: `main.gd`.
+- Thêm công cụ **Bút phục hồi chi tiết**: khi tô lên ảnh, pixel được khôi phục từ đúng vị trí tương ứng trên `original_sheet`.
+- Thêm **Cục tẩy nền**: pixel được tô chuyển thành trong suốt.
+- Thêm **Undo / Redo** cho các nét chỉnh sửa ảnh; lịch sử Undo giữ tối đa 30 nét gần nhất. Mỗi nét kéo là một thao tác.
+- Thêm nút **Phóng to ảnh**, **Thu nhỏ ảnh**, **Căn vừa khung**; mức zoom giới hạn 0.25× đến 8×. Zoom chỉ thay đổi cách hiển thị, không thay đổi kích thước pixel.
+- Nét cọ hiện tác động từng pixel; khi kéo nhanh, đường tô được nội suy để tránh đứt nét.
+- Lịch sử chỉnh sửa được xóa khi nhập ảnh mới, khôi phục ảnh gốc hoặc chạy lại xóa nền.
+- Giữ nguyên luồng chọn PNG Android SAF, thanh trượt xóa nền, tách sprite, polygon, lưu dự án và xuất ZIP; không chủ ý sửa các phần này.
+
+## Kiểm tra
+
+- Đã kiểm tra nội dung cập nhật có đủ các hàm bút, tẩy, Undo, Redo và vẫn giữ tham chiếu Android picker cùng thanh trượt.
+- **Chưa chạy Godot parser/import, chưa build APK và chưa kiểm thử trên điện thoại.** Không build theo quy tắc của Hải; chỉ build khi Hải yêu cầu.
+
+## Việc còn chờ
+
+- Hải cần build APK khi muốn thử các công cụ trên TECNO.
+- Sau khi thử, nếu Hải muốn chỉnh kích thước bút hoặc cách thao tác, chỉ sửa đúng phần được yêu cầu.
