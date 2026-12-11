@@ -323,3 +323,10 @@ Khi mở lại dự án, có thể yêu cầu:
 
 - Chờ Hải yêu cầu build APK khi sẵn sàng kiểm thử.
 - Nếu phát hiện lỗi khi dùng, chỉ sửa đúng phần Hải báo; không tự ý mở rộng thêm tính năng.
+
+
+### Cập nhật nhỏ sau kiểm tra giao diện
+
+- Commit: `3a8e0612e5fe0dae784c6a13dd96fe9cc1b5e13f`.
+- Nút Magic Wand hiện đổi nhãn giữa **Liền kề** và **Toàn ảnh** ngay khi chuyển chế độ, để Hải nhìn thấy chế độ đang hoạt động.
+- Không thay đổi thuật toán chọn vùng.
