@@ -45,8 +45,10 @@ class AssetPickerPlugin(godot: Godot) : GodotPlugin(godot) {
 
         try {
             val uri: Uri = data.data!!
-            val resolver = getActivity().contentResolver
-            val destinationDir = File(getActivity().filesDir, "png_imports")
+            val hostActivity = getActivity()
+                ?: throw IllegalStateException("Android Activity não còn hoạt động.")
+            val resolver = hostActivity.contentResolver
+            val destinationDir = File(hostActivity.filesDir, "png_imports")
             if (!destinationDir.exists() && !destinationDir.mkdirs()) {
                 throw IllegalStateException("Không tạo được thư mục ảnh tạm.")
             }
