@@ -23,14 +23,15 @@ class AssetPickerPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun openPngPicker() {
-        runOnHostThread {
+        runOnUiThread {
             try {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "image/png"
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                getGodot().startActivityForResult(intent, REQUEST_PICK_PNG)
+                getActivity()?.startActivityForResult(intent, REQUEST_PICK_PNG)
+                    ?: throw IllegalStateException("Không truy cập được Android Activity.")
             } catch (error: Exception) {
                 emitSignal(PICKER_ERROR.name, error.message ?: "Không mở được trình chọn ảnh.")
             }
