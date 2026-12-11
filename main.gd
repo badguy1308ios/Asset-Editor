@@ -31,6 +31,12 @@ var tolerance: HSlider
 var tolerance_label: Label
 var background_color: ColorPickerButton
 var sheet_texture: Texture2D
+var sheet_tool := "none"
+var sheet_undo: Array = []
+var sheet_redo: Array = []
+var sheet_stroke_active := false
+var last_sheet_pixel := Vector2i(-1,-1)
+var sheet_zoom := 1.0
 var cw: SpinBox
 var ch: SpinBox
 var fps: SpinBox
@@ -72,6 +78,13 @@ func _ready():
 	tolerance.value_changed.connect(_on_tolerance_changed)
 	button("Xóa nền theo màu", remove_background)
 	button("Khôi phục ảnh gốc", reset_sheet)
+	button("Bút phục hồi chi tiết", func(): set_sheet_tool("restore"))
+	button("Cục tẩy nền", func(): set_sheet_tool("erase"))
+	button("Undo", undo_sheet)
+	button("Redo", redo_sheet)
+	button("Phóng to ảnh", func(): set_sheet_zoom(sheet_zoom * 1.25))
+	button("Thu nhỏ ảnh", func(): set_sheet_zoom(sheet_zoom / 1.25))
+	button("Căn vừa khung", func(): set_sheet_zoom(1.0))
 	button("Tách sprite tự động", auto_slice)
 	button("Lưu nguyên ảnh thành sprite", import_whole)
 	cw = number("Rộng ô",32,1,2048)
@@ -240,6 +253,8 @@ func load_selected_png(path: String):
 		loaded.convert(Image.FORMAT_RGBA8)
 		original_sheet = loaded
 		sheet = loaded.duplicate()
+		clear_sheet_history()
+		sheet_zoom = 1.0
 		background_color.color = sheet.get_pixel(0,0)
 		preview_sheet()
 func _on_android_png_selected(path: String):
@@ -254,7 +269,82 @@ func preview_sheet():
 func reset_sheet():
 	if original_sheet == null: return
 	sheet = original_sheet.duplicate()
+	clear_sheet_history()
 	preview_sheet()
+func clear_sheet_history():
+	sheet_undo.clear()
+	sheet_redo.clear()
+	sheet_stroke_active = false
+	last_sheet_pixel = Vector2i(-1,-1)
+func set_sheet_tool(tool: String):
+	if sheet == null: return
+	sheet_tool = tool
+	mode = "sheet"
+	info.text = "Công cụ: %s | Chạm và kéo trên ảnh để chỉnh sửa" % ("Bút phục hồi" if tool == "restore" else "Cục tẩy")
+	queue_redraw()
+func set_sheet_zoom(value: float):
+	sheet_zoom = clampf(value, 0.25, 8.0)
+	queue_redraw()
+func sheet_draw_rect() -> Rect2:
+	if sheet == null: return Rect2()
+	var size := sheet.get_size()
+	var fit := minf(AREA.size.x / size.x, AREA.size.y / size.y)
+	var scale_factor := fit * sheet_zoom
+	var draw_size := size * scale_factor
+	return Rect2(AREA.get_center() - draw_size / 2.0, draw_size)
+func sheet_pixel_at(pos: Vector2) -> Vector2i:
+	var rect := sheet_draw_rect()
+	if not rect.has_point(pos): return Vector2i(-1,-1)
+	var local := (pos - rect.position) / rect.size * Vector2(sheet.get_width(), sheet.get_height())
+	return Vector2i(int(local.x), int(local.y)).clamp(Vector2i.ZERO, Vector2i(sheet.get_width()-1, sheet.get_height()-1))
+func begin_sheet_stroke(pixel: Vector2i):
+	if pixel.x < 0: return
+	sheet_undo.append(sheet.duplicate())
+	if sheet_undo.size() > 30: sheet_undo.pop_front()
+	sheet_redo.clear()
+	sheet_stroke_active = true
+	last_sheet_pixel = pixel
+	apply_sheet_brush(pixel)
+func apply_sheet_brush(pixel: Vector2i):
+	if sheet == null or pixel.x < 0: return
+	if sheet_tool == "restore":
+		sheet.set_pixel(pixel.x, pixel.y, original_sheet.get_pixel(pixel.x, pixel.y))
+	elif sheet_tool == "erase":
+		sheet.set_pixel(pixel.x, pixel.y, Color(0,0,0,0))
+	if sheet_texture != null: sheet_texture.update(sheet)
+	queue_redraw()
+func continue_sheet_stroke(pixel: Vector2i):
+	if not sheet_stroke_active or pixel.x < 0: return
+	var delta := pixel - last_sheet_pixel
+	var steps := maxi(absi(delta.x), absi(delta.y))
+	if steps == 0: return
+	for i in range(1, steps + 1):
+		var p := Vector2(last_sheet_pixel).lerp(Vector2(pixel), float(i) / steps).round()
+		apply_sheet_brush(Vector2i(p))
+	last_sheet_pixel = pixel
+func finish_sheet_stroke():
+	sheet_stroke_active = false
+	last_sheet_pixel = Vector2i(-1,-1)
+func undo_sheet():
+	if sheet == null or sheet_undo.is_empty(): return
+	sheet_redo.append(sheet.duplicate())
+	sheet = sheet_undo.pop_back()
+	sheet_texture = ImageTexture.create_from_image(sheet)
+	queue_redraw()
+func redo_sheet():
+	if sheet == null or sheet_redo.is_empty(): return
+	sheet_undo.append(sheet.duplicate())
+	sheet = sheet_redo.pop_back()
+	sheet_texture = ImageTexture.create_from_image(sheet)
+	queue_redraw()
+func handle_sheet_input(e):
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			if AREA.has_point(e.position): begin_sheet_stroke(sheet_pixel_at(e.position))
+		else:
+			finish_sheet_stroke()
+	elif e is InputEventMouseMotion and sheet_stroke_active:
+		continue_sheet_stroke(sheet_pixel_at(e.position))
 func _on_tolerance_changed(value: float):
 	tolerance_label.text = "Mức xóa nền: %d%%" % int(value)
 	if original_sheet != null:
@@ -262,6 +352,7 @@ func _on_tolerance_changed(value: float):
 func remove_background():
 	if original_sheet == null: return
 	sheet = original_sheet.duplicate()
+	clear_sheet_history()
 	var target := background_color.color
 	var limit := tolerance.value / 100.0
 	for y in sheet.get_height():
@@ -352,7 +443,11 @@ func fill_ground():
 func add_frame():
 	if not entries.is_empty(): frames.append(key()); refresh()
 func _unhandled_input(e):
-	if actor != null or entries.is_empty() or mode == "sheet": return
+	if actor != null: return
+	if mode == "sheet" and sheet != null and sheet_tool != "none":
+		handle_sheet_input(e)
+		return
+	if entries.is_empty() or mode == "sheet": return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if not e.pressed: dragging = false; return
 		if not AREA.has_point(e.position): return
@@ -393,9 +488,7 @@ func paint(p: Vector2):
 func _draw():
 	draw_rect(AREA,Color("bca17c"))
 	if mode == "sheet" and sheet_texture != null:
-		var sz := sheet_texture.get_size()
-		var scale_factor := minf(AREA.size.x/sz.x, AREA.size.y/sz.y)
-		draw_texture_rect(sheet_texture, Rect2(AREA.get_center()-sz*scale_factor/2, sz*scale_factor), false)
+		draw_texture_rect(sheet_texture, sheet_draw_rect(), false)
 		return
 	if entries.is_empty(): return
 	if mode=="polygon" and actor==null:
