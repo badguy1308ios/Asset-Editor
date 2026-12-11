@@ -185,3 +185,70 @@ Khi mở lại dự án, có thể yêu cầu:
 - CẦN HẢI CẬP NHẬT GITHUB SECRET: thay giá trị `ANDROID_RELEASE_KEYSTORE_BASE64` bằng giá trị mới trong file `asset-editor-signing-secrets-updated.txt`. Giữ nguyên `ANDROID_RELEASE_KEYSTORE_PASSWORD` và `ANDROID_RELEASE_KEY_ALIAS`. Không cần cập nhật `ANDROID_RELEASE_KEY_PASSWORD`; workflow đã bỏ tham chiếu secret này. Không đưa nội dung secret vào chat hoặc repo.
 - Các file mới trong runtime: `/mnt/data/asset-editor-release.jks`, `/mnt/data/asset-editor-signing-secrets-updated.txt`. Không xóa hoặc thay khóa gốc khác; keystore mới vẫn mang cùng certificate fingerprint.
 - Sau khi cập nhật secret, chạy workflow lại và xác minh artifact, APK signature fingerprint, versionCode và cài đè. Chưa có APK thành công và chưa test trên thiết bị thật.
+
+
+---
+
+# CURRENT HANDOVER — 2026-12-12
+
+> **Phần này là trạng thái mới nhất và được ưu tiên hơn các ghi chú lịch sử ở trên nếu có mâu thuẫn.** Khi tiếp tục, vẫn phải kiểm tra GitHub HEAD và file thực tế trước khi sửa.
+
+## Quy tắc làm việc bắt buộc của Hải
+
+1. Chỉ code đúng nội dung Hải yêu cầu; không tự ý thêm, sửa giao diện, đổi hành vi hoặc refactor phần khác.
+2. Nếu phát hiện vấn đề ngoài phạm vi, báo Hải trước; không tự sửa.
+3. Chỉ build APK khi Hải yêu cầu rõ ràng. Không chạy workflow/build để kiểm tra sau mỗi lần sửa nếu chưa được yêu cầu.
+4. Trước khi sửa phải đọc file liên quan, kiểm tra phiên bản mới nhất trên nhánh `main`, rồi mới chỉnh.
+5. Sau khi sửa, cập nhật tài liệu bàn giao này với file đã sửa, nội dung thay đổi, commit và trạng thái kiểm tra. Không ghi rằng đã test nếu chưa test.
+6. Bảo toàn tính năng đang hoạt động; thay đổi nhỏ, đúng phạm vi.
+7. Không đưa keystore, mật khẩu, token hoặc GitHub secrets vào repo hay tài liệu.
+
+## Trạng thái thực tế mới nhất đã xác nhận
+
+### Android chọn PNG bằng SAF
+
+- Đã tích hợp Android Storage Access Framework qua plugin Android `AssetPicker`.
+- Nút nhập PNG trên Android gọi native document picker, lọc MIME `image/png`.
+- Ảnh được copy vào vùng lưu trữ nội bộ của app trước khi chuyển đường dẫn cho pipeline GDScript hiện có.
+- Desktop vẫn dùng Godot FileDialog.
+- Workflow Android đã build thành công ở run ID `48836713353`:
+  https://github.com/badguy1308ios/Asset-Editor/actions/runs/48836713353
+- Artifact ID: `16551607780`.
+- Đây là xác nhận CI build thành công; **chưa có xác nhận Hải đã kiểm thử thực tế trên TECNO POVA 6**.
+
+### Thanh trượt xóa nền
+
+- Commit: `a0c50480a732bc19a1b6fd3b6f6d25cb0fe8e09c`.
+- Chỉ sửa `main.gd`.
+- Thay ô nhập dung sai bằng thanh trượt 0–100%; kéo thanh trượt cập nhật preview.
+- Thuật toán hiện tại tạo kết quả từ ảnh gốc để tránh cộng dồn sai số qua mỗi lần kéo.
+- **Chưa build APK sau commit này**, theo yêu cầu chỉ build khi Hải yêu cầu.
+
+### Thiết kế đã thống nhất, chưa code
+
+1. Sau khi xóa nền, Hải muốn tách ảnh thành từng sprite riêng và chọn sprite cần thao tác.
+2. Có nhu cầu phóng to/thu nhỏ vùng xem, kéo vùng ảnh khi phóng to và nút căn vừa khung đã được Mây đề xuất; chưa được xác nhận là đã code.
+3. Bộ chỉnh sửa nền thủ công Hải đã chốt:
+   - Bút phục hồi pixel/chi tiết bị xóa nhầm, lấy pixel tương ứng từ ảnh gốc.
+   - Cục tẩy xóa nền còn sót.
+   - Hai nút Undo để hoàn tác hai thao tác gần nhất.
+   - Có thể phóng to để chỉnh chi tiết.
+4. Các nội dung trên mới là yêu cầu/thiết kế; không được ghi thành tính năng đã hoàn thành hoặc tự ý triển khai nếu Hải chưa yêu cầu code cụ thể.
+
+## Cấu trúc và điểm cần kiểm tra khi tiếp tục
+
+- Script chính: `main.gd`.
+- Scene: `main.tscn`.
+- Cấu hình: `project.godot`, `export_presets.cfg`.
+- Android picker: `addons/AssetPicker/` và `plugin/`.
+- CI: `.github/workflows/android.yml`.
+- Trước khi sửa bất kỳ phần nào, fetch nội dung mới nhất và SHA của đúng file từ nhánh `main`; không dùng bản code cũ trong hội thoại làm nguồn ghi đè.
+- Khi cập nhật file này, giữ lại lịch sử cũ; thêm snapshot mới có ngày tháng, không xóa thông tin lịch sử nếu không cần.
+
+## Quy trình mở cuộc trò chuyện mới
+
+1. Mở repo `badguy1308ios/Asset-Editor`, nhánh `main`.
+2. Đọc `AGENTS.md` ở thư mục gốc.
+3. Đọc toàn bộ `PROJECT_STATUS.md`, ưu tiên mục **CURRENT HANDOVER** mới nhất.
+4. Kiểm tra HEAD/commit mới nhất và đối chiếu các file được nhắc đến; kiểm tra GitHub Actions chỉ khi cần xác minh trạng thái build.
+5. Tóm tắt ngắn trạng thái cho Hải và tiếp tục đúng yêu cầu mới nhất. Không tự build APK.
