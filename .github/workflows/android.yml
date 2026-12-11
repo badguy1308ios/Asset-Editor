@@ -42,7 +42,7 @@ jobs:
           test -s "$key_path"
           keytool -list -keystore "$key_path" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/release_keystore = "%s"\nexport/android/release_user = "%s"\nexport/android/release_password = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME" "$key_path" "$ANDROID_RELEASE_KEY_ALIAS" "$ANDROID_RELEASE_KEY_PASSWORD" > "$HOME/.config/godot/editor_settings-4.4.tres"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.4.tres"
       - name: Import and smoke test
         run: |
           set -o pipefail
@@ -50,6 +50,10 @@ jobs:
           godot --headless --path . --quit-after 120 2>&1 | tee smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' import.log smoke.log; then exit 1; fi
       - name: Diagnose Android SDK and export signed APK
+        env:
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           echo "JAVA_HOME=$JAVA_HOME"
@@ -66,6 +70,11 @@ jobs:
           VERSION_CODE="$GITHUB_RUN_NUMBER"
           sed -i -E "s/^version\/code=.*/version\/code=$VERSION_CODE/" export_presets.cfg
           APK_FILE="Asset-Editor-${GITHUB_SHA:0:7}.apk"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/asset-editor-release.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$ANDROID_RELEASE_KEY_ALIAS"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ANDROID_RELEASE_KEY_PASSWORD"
+          test -s "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          keytool -list -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
           godot --headless --verbose --path . --export-release Android "build/$APK_FILE" 2>&1 | tee export.log
           test -s "build/$APK_FILE"
           echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
