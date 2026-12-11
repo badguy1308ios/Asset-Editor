@@ -101,6 +101,10 @@ func _ready():
 		b.button_down.connect(func(): motion = v)
 		b.button_up.connect(func(): motion = Vector2.ZERO)
 	pad.hide()
+	if OS.get_name() == "Android" and Engine.has_singleton("AssetPicker"):
+		var android_picker = Engine.get_singleton("AssetPicker")
+		android_picker.image_selected.connect(_on_android_png_selected)
+		android_picker.picker_error.connect(_on_android_picker_error)
 	rebuild_picker()
 	select_item(0)
 func button(label: String, action: Callable):
@@ -199,30 +203,38 @@ func change_mode(m: String):
 	if store(): mode = m; refresh()
 func import_sheet():
 	if actor != null: stop_test()
-	if OS.get_name() == "Android" and not OS.request_permissions():
-		info.text = "Android đang yêu cầu quyền đọc ảnh. Hãy cấp quyền rồi nhấn Nhập ảnh PNG lần nữa."
-		return
 	if not store(): return
+	if OS.get_name() == "Android":
+		if not Engine.has_singleton("AssetPicker"):
+			info.text = "Thiếu Android Asset Picker. Hãy cập nhật APK mới."
+			return
+		Engine.get_singleton("AssetPicker").openPngPicker()
+		info.text = "Đang mở trình chọn ảnh PNG của Android..."
+		return
 	var d := FileDialog.new()
 	d.access = FileDialog.ACCESS_FILESYSTEM
 	d.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	d.filters = PackedStringArray(["*.png ; PNG"])
-	d.file_selected.connect(func(path):
-		var loaded := Image.load_from_file(path)
-		if loaded == null or loaded.is_empty():
-			info.text = "Không đọc được ảnh"
-		elif loaded.get_width()*loaded.get_height() > 4194304:
-			info.text = "Ảnh quá lớn (giới hạn 4 triệu pixel)."
-		else:
-			loaded.convert(Image.FORMAT_RGBA8)
-			original_sheet = loaded
-			sheet = loaded.duplicate()
-			background_color.color = sheet.get_pixel(0,0)
-			preview_sheet()
-		d.queue_free())
+	d.file_selected.connect(load_selected_png)
 	d.canceled.connect(d.queue_free)
 	add_child(d)
 	d.popup_centered_ratio(0.85)
+func load_selected_png(path: String):
+	var loaded := Image.load_from_file(path)
+	if loaded == null or loaded.is_empty():
+		info.text = "Không đọc được ảnh PNG"
+	elif loaded.get_width()*loaded.get_height() > 4194304:
+		info.text = "Ảnh quá lớn (giới hạn 4 triệu pixel)."
+	else:
+		loaded.convert(Image.FORMAT_RGBA8)
+		original_sheet = loaded
+		sheet = loaded.duplicate()
+		background_color.color = sheet.get_pixel(0,0)
+		preview_sheet()
+func _on_android_png_selected(path: String):
+	load_selected_png(path)
+func _on_android_picker_error(message: String):
+	info.text = "Không thể mở ảnh: " + message
 func preview_sheet():
 	mode = "sheet"
 	sheet_texture = ImageTexture.create_from_image(sheet)
