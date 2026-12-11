@@ -41,6 +41,7 @@ var sheet_brush_size: SpinBox
 var selection_brush_size: SpinBox
 var wand_tolerance: HSlider
 var wand_tolerance_label: Label
+var wand_mode_button: Button
 var selection_mask := PackedByteArray()
 var selection_active := false
 var selection_texture: ImageTexture
@@ -120,7 +121,11 @@ func _ready():
 	var select_title := Label.new()
 	select_title.text = "CHỌN VÙNG — MAGIC WAND"
 	panel.add_child(select_title)
-	button("Đũa thần: Liền kề", toggle_wand_contiguous)
+	wand_mode_button = Button.new()
+	wand_mode_button.text = "Đũa thần: Liền kề"
+	wand_mode_button.custom_minimum_size.y = 40
+	panel.add_child(wand_mode_button)
+	wand_mode_button.pressed.connect(toggle_wand_contiguous)
 	wand_tolerance_label = Label.new()
 	wand_tolerance_label.text = "Dung sai đũa thần: 12%"
 	panel.add_child(wand_tolerance_label)
@@ -396,6 +401,7 @@ func set_sheet_shape(shape: String):
 	queue_redraw()
 func toggle_wand_contiguous():
 	wand_contiguous=not wand_contiguous
+	wand_mode_button.text="Đũa thần: %s"%("Liền kề" if wand_contiguous else "Toàn ảnh")
 	info.text="Đũa thần: %s"%("Liền kề" if wand_contiguous else "Toàn ảnh")
 func color_matches(a: Color,b: Color,limit: float)->bool:
 	return maxf(maxf(absf(a.r-b.r),absf(a.g-b.g)),maxf(absf(a.b-b.b),absf(a.a-b.a)))<=limit
