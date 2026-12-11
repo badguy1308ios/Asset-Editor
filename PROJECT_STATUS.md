@@ -1,7 +1,7 @@
 # Asset Editor — Project Status & Handover
 
 > Tài liệu bàn giao để tiếp tục dự án khi mất ngữ cảnh. Đọc file này trước khi sửa code.
-> Cập nhật gần nhất: 2026-12-10 12:32 UTC.
+> Cập nhật gần nhất: 2026-12-11 01:30 UTC.
 
 ## 1. Repository
 
@@ -155,3 +155,20 @@ Khi mở lại dự án, có thể yêu cầu:
 - Phạm vi: chỉ bổ sung quyền đọc ảnh; chưa bật `MANAGE_EXTERNAL_STORAGE`, chưa thay FileDialog bằng Android Storage Access Framework (SAF).
 - Lưu ý quan trọng: quyền đọc ảnh không đảm bảo FileDialog của Godot có thể liệt kê mọi thư mục trên Android do scoped storage. Cần kiểm tra APK trên thiết bị thật; nếu vẫn không thấy PNG, bước tiếp theo là tích hợp trình chọn tài liệu Android (SAF), không xin quyền bộ nhớ rộng hơn.
 - Chưa xác nhận CI hoặc APK sau hai commit này; phải kiểm tra GitHub Actions và artifact trước khi báo hoàn tất.
+
+
+## 11. Ký APK cố định và phân biệt bản build — 2026-12-11
+
+- Workflow được cập nhật tại commit `2b5154ac515385c574bb0fba7fdf7d9dcda6a7b6`, sau đó sửa đường dẫn upload artifact tại commit `be1e88e44459c1bb31080e73dcce3e5de571cd83`.
+- APK chuyển sang ký release bằng **một keystore cố định** lấy từ GitHub Actions Secrets. Workflow không còn dùng debug key tạo mới cho mỗi lần build để ký APK phát hành.
+- Cần Hải cấu hình 4 repository secrets trong GitHub → Settings → Secrets and variables → Actions:
+  - `ANDROID_RELEASE_KEYSTORE_BASE64`: nội dung keystore đã mã hóa Base64.
+  - `ANDROID_RELEASE_KEYSTORE_PASSWORD`: mật khẩu keystore.
+  - `ANDROID_RELEASE_KEY_ALIAS`: alias của khóa.
+  - `ANDROID_RELEASE_KEY_PASSWORD`: mật khẩu khóa.
+- Không đưa keystore hoặc mật khẩu vào repo. Nếu secrets chưa được cấu hình, workflow sẽ dừng sớm và báo thiếu secret; chưa thể tạo APK release có chữ ký ổn định.
+- APK được đặt tên theo 7 ký tự đầu của commit, ví dụ `Asset-Editor-a1b2c3d.apk`; artifact trên Actions mang tên đầy đủ theo commit SHA.
+- `version/code` được đặt theo `GITHUB_RUN_NUMBER` ở bước export để mỗi lần chạy workflow có mã phiên bản tăng dần; `version/name` hiện vẫn giữ nguyên `0.3`.
+- Package ID vẫn là `com.lktk.asseteditor`. Điều kiện cài đè: cùng package ID, cùng keystore/alias ký, và version code mới lớn hơn bản đang cài.
+- Chưa xác minh workflow mới chạy thành công, chưa có APK release, và chưa thử cài đè trên TECNO POVA 6.
+- Bước tiếp theo: tạo/cung cấp một keystore release duy nhất và thêm 4 secrets trên; sau đó chạy workflow, xác minh APK artifact và thử cập nhật đè trên máy Android.
