@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         minSdk = 24
+        setProperty("archivesBaseName", "AssetPicker")
     }
 
     compileOptions {
