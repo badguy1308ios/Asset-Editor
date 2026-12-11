@@ -22,13 +22,11 @@ jobs:
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
-          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           : "${ANDROID_RELEASE_KEYSTORE_BASE64:?Missing GitHub Actions secret ANDROID_RELEASE_KEYSTORE_BASE64}"
           : "${ANDROID_RELEASE_KEYSTORE_PASSWORD:?Missing GitHub Actions secret ANDROID_RELEASE_KEYSTORE_PASSWORD}"
           : "${ANDROID_RELEASE_KEY_ALIAS:?Missing GitHub Actions secret ANDROID_RELEASE_KEY_ALIAS}"
-          : "${ANDROID_RELEASE_KEY_PASSWORD:?Missing GitHub Actions secret ANDROID_RELEASE_KEY_PASSWORD}"
           base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
           curl -fL "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
@@ -41,6 +39,7 @@ jobs:
           printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_path"
           test -s "$key_path"
           keytool -list -keystore "$key_path" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
+          keytool -certreq -keystore "$key_path" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -keypass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" -file /tmp/release-key-check.csr >/dev/null
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.4.tres"
       - name: Import and smoke test
@@ -72,9 +71,10 @@ jobs:
           APK_FILE="Asset-Editor-${GITHUB_SHA:0:7}.apk"
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/asset-editor-release.keystore"
           export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$ANDROID_RELEASE_KEY_ALIAS"
-          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ANDROID_RELEASE_KEY_PASSWORD"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ANDROID_RELEASE_KEYSTORE_PASSWORD"
           test -s "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
           keytool -list -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
+          keytool -certreq -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -keypass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" -file /tmp/release-export-check.csr >/dev/null
           godot --headless --verbose --path . --export-release Android "build/$APK_FILE" 2>&1 | tee export.log
           test -s "build/$APK_FILE"
           echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
