@@ -279,3 +279,47 @@ Khi mở lại dự án, có thể yêu cầu:
 
 - Hải cần build APK khi muốn thử các công cụ trên TECNO.
 - Sau khi thử, nếu Hải muốn chỉnh kích thước bút hoặc cách thao tác, chỉ sửa đúng phần được yêu cầu.
+
+
+---
+
+# CURRENT HANDOVER — 2026-12-12 (Magic Wand và bộ công cụ chỉnh sửa)
+
+## Đã cập nhật trên nhánh main
+
+- File ứng dụng: `main.gd`.
+- Commit triển khai công cụ: `60982509134f0d3f438313a36d6a9c6c3d42c914`.
+- Commit tối ưu thao tác vùng chọn: `b6a664ae82c881cb4642bf2aa9dd9aca983e964a`.
+- Bố trí giao diện thành hai nhóm dễ nhận biết: **Chỉnh sửa ảnh** và **Chọn vùng — Magic Wand**; các nút nằm trong panel cuộn hiện có để phù hợp màn hình điện thoại.
+
+### Công cụ chỉnh sửa ảnh
+
+- Bút phục hồi và cục tẩy có kích thước cọ 1–64 pixel.
+- Chế độ vẽ tự do, đường thẳng và hình chữ nhật (viền).
+- Nền caro có thể bật/tắt để quan sát vùng trong suốt.
+- Lấy mẫu màu từ ảnh để đặt màu nền cần xóa.
+- Nút nhấn giữ để xem ảnh gốc; thả ra trở lại ảnh đang chỉnh.
+- Giữ lại Undo/Redo ảnh và các nút zoom/căn vừa khung hiện có.
+
+### Magic Wand và vùng chọn
+
+- Chọn màu tại điểm chạm theo dung sai riêng 0–100%.
+- Chế độ **Liền kề** (tìm vùng nối nhau theo 4 hướng) và **Toàn ảnh** (chọn mọi pixel tương tự màu).
+- Có thể tô **Thêm vùng chọn** hoặc **Bớt vùng chọn** bằng tay; kích thước cọ vùng chọn 1–128 pixel.
+- Vùng chọn hiển thị bằng lớp phủ xanh bán trong suốt.
+- Có Đảo vùng chọn, Bỏ chọn tất cả, Undo/Redo vùng chọn.
+- Lệnh Xóa vùng đã chọn và Phục hồi vùng đã chọn chỉ tác động trong vùng được chọn.
+- Bút phục hồi, cục tẩy, đường thẳng và hình chữ nhật cũng bị giới hạn trong vùng chọn khi vùng chọn đang hoạt động.
+- Tối ưu cập nhật lớp phủ vùng chọn sau khi kết thúc nét kéo, tránh dựng lại ảnh phủ ở từng sự kiện kéo.
+
+## Kiểm tra và giới hạn
+
+- Đã fetch lại `main.gd` từ GitHub và xác nhận các hàm/cờ chính của Magic Wand, thêm/bớt vùng chọn, đảo vùng, thao tác trong vùng chọn, cọ, hình học, nền caro và xem ảnh gốc đều có trong source.
+- **Chưa chạy Godot parser/import, chưa chạy test, chưa build APK và chưa kiểm thử trên điện thoại.**
+- Không kích hoạt GitHub Actions/build theo yêu cầu của Hải.
+- Cần kiểm tra thực tế trên Android: thao tác chạm/kéo, vùng chọn lớn, zoom, Undo/Redo và mức dùng bộ nhớ với ảnh lớn.
+
+## Việc tiếp theo
+
+- Chờ Hải yêu cầu build APK khi sẵn sàng kiểm thử.
+- Nếu phát hiện lỗi khi dùng, chỉ sửa đúng phần Hải báo; không tự ý mở rộng thêm tính năng.
