@@ -52,6 +52,11 @@ jobs:
           keytool -certreq -keystore "$key_path" -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -keypass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" -file /tmp/release-key-check.csr >/dev/null
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME" > "$HOME/.config/godot/editor_settings-4.4.tres"
+      - name: Install Godot Android Gradle build template
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --install-android-build-template --quit
+          test -f android/build/build.gradle
       - name: Import and smoke test
         run: |
           set -o pipefail
